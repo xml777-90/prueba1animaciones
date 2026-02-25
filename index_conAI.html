@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>X Market Lab 3D — AI Consciousness Model™</title>
+  <style>
+    :root{
+      --bg:#070B12;
+      --panel:#0C1220;
+      --stroke:rgba(255,255,255,.10);
+      --text:rgba(255,255,255,.88);
+      --muted:rgba(255,255,255,.62);
+      --accent:#5EEAD4;
+      --accent2:#7C3AED;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:var(--bg); color:var(--text); font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;}
+    #app{position:relative; width:100vw; height:100vh; overflow:hidden;}
+    canvas{display:block; width:100%; height:100%;}
+
+    /* Panel */
+    #legend{
+      position:absolute; top:16px; left:16px; z-index:3;
+      width:min(380px, calc(100vw - 32px));
+      background:linear-gradient(180deg, rgba(12,18,32,.92), rgba(12,18,32,.70));
+      border:1px solid var(--stroke);
+      border-radius:16px;
+      padding:14px 14px 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 40px rgba(0,0,0,.35);
+      user-select:none;
+    }
+    #brand{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+    #brandMark{
+      width:34px; height:34px; border-radius:12px;
+      background: radial-gradient(circle at 30% 30%, rgba(94,234,212,.55), transparent 60%),
+                  radial-gradient(circle at 70% 70%, rgba(124,58,237,.45), transparent 60%),
+                  rgba(255,255,255,.06);
+      border:1px solid var(--stroke);
+    }
+    #brand h1{font-size:13px; margin:0; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+    #brand p{margin:0; font-size:12px; color:var(--muted)}
+
+    #levels{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
+    .lvlBtn{
+      display:flex; gap:10px; align-items:flex-start;
+      padding:10px 10px;
+      border-radius:12px;
+      border:1px solid var(--stroke);
+      background:rgba(255,255,255,.03);
+      cursor:pointer;
+      transition:transform .12s ease, background .12s ease, border-color .12s ease;
+    }
+    .lvlBtn:hover{transform:translateY(-1px); background:rgba(255,255,255,.045)}
+    .lvlBtn[data-active="true"]{
+      border-color: rgba(94,234,212,.35);
+      background: rgba(94,234,212,.07);
+      box-shadow: inset 0 0 0 1px rgba(94,234,212,.12);
+    }
+    .badge{
+      width:34px; height:34px; border-radius:12px;
+      display:grid; place-items:center;
+      border:1px solid var(--stroke);
+      background:rgba(0,0,0,.18);
+      font-size:16px;
+      flex:0 0 auto;
+    }
+    .lvlTitle{font-size:12px; margin:0; line-height:1.2}
+    .lvlMeta{font-size:11px; margin:4px 0 0; color:var(--muted); line-height:1.3}
+
+    #detail{
+      margin-top:10px; padding-top:10px;
+      border-top:1px solid var(--stroke);
+    }
+    #detailTitle{margin:0; font-size:13px;}
+    #detailText{margin:6px 0 0; font-size:12px; color:var(--muted); line-height:1.45}
+    #hint{margin-top:10px; font-size:11px; color:rgba(255,255,255,.45);}
+
+    /* Tooltip */
+    #tooltip{
+      position:absolute; pointer-events:none; z-index:5;
+      padding:8px 10px;
+      background:rgba(12,18,32,.92);
+      border:1px solid var(--stroke);
+      border-radius:12px;
+      font-size:12px; color:var(--text);
+      transform: translate(-50%, calc(-100% - 10px));
+      display:none;
+      max-width:260px;
+      backdrop-filter: blur(10px);
+    }
+    #tooltip .tmuted{color:var(--muted); font-size:11px; margin-top:4px}
+
+    /* Small footer hint */
+    #mini{
+      position:absolute; right:16px; bottom:16px; z-index:3;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid var(--stroke);
+      background:rgba(12,18,32,.65);
+      color:rgba(255,255,255,.55);
+      font-size:11px;
+      backdrop-filter: blur(10px);
+      max-width:min(360px, calc(100vw - 32px));
+    }
+    #mini b{color:rgba(255,255,255,.8)}
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <div id="legend">
+      <div id="brand">
+        <div id="brandMark" aria-hidden="true"></div>
+        <div>
+          <h1>X MARKET LAB</h1>
+          <p>AI Consciousness Model™ — Edificio 3D</p>
+        </div>
+      </div>
+
+      <div id="levels"></div>
+
+      <div id="detail">
+        <p id="detailTitle">Selecciona un nivel</p>
+        <p id="detailText">Clic en un piso del edificio o en la lista para ver símbolo, rol y descripción.</p>
+        <div id="hint">Rueda: zoom · Arrastra: rotar · Clic: enfocar</div>
+      </div>
+    </div>
+
+    <div id="tooltip"></div>
+
+    <div id="mini">
+      <b>Objetivo del artefacto:</b> diagnóstico + narrativa. <br/>
+      Cada clic no es “visual”: es una hipótesis de madurez.
+    </div>
+  </div>
+
+  <!-- Three.js CLÁSICO (funciona con doble clic / file://) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    // -----------------------------
+    // 1) Datos (niveles)
+    // -----------------------------
+    const LEVELS = [
+      {
+        id:"L0",
+        name:"Lo-Explosión (Sin conciencia)",
+        role:"Inconsciente / IA es invisible",
+        mentality:"Sin modelo mental",
+        symbol:"◼︎",
+        description:"La IA no existe en su mapa. No hay criterio ni intención. Decisiones “como siempre”, con fricción creciente."
+      },
+      {
+        id:"L1",
+        name:"Reconocimiento",
+        role:"Pasajero",
+        mentality:"Confianza ciega o instrumental",
+        symbol:"◉",
+        description:"Descubre IA y la prueba como “caja mágica”. Obtiene outputs, pero no entiende límites ni riesgos."
+      },
+      {
+        id:"L2",
+        name:"Usuario Funcional",
+        role:"Operador",
+        mentality:"Productividad sin gobernanza",
+        symbol:"⚙︎",
+        description:"Usa IA para tareas rápidas. Gana velocidad, pero amplifica errores si no valida."
+      },
+      {
+        id:"L3",
+        name:"Evaluador Crítico",
+        role:"Evaluador / Escéptico lúcido",
+        mentality:"Verificación calibrada",
+        symbol:"⟡",
+        description:"Evalúa alucinaciones, sesgos y consistencia. Contrasta con fuentes y exige trazabilidad."
+      },
+      {
+        id:"L4",
+        name:"Umbral de Gestión Delegación",
+        role:"Supervisor",
+        mentality:"Delegación con límites",
+        symbol:"▦",
+        description:"Define qué se delega, cómo se valida y cuándo se escala a humano. Criterios de calidad y control."
+      },
+      {
+        id:"L5",
+        name:"Constructor e Integrador",
+        role:"Arquitecto operativo",
+        mentality:"Diseño sistémico",
+        symbol:"⊞",
+        description:"Integra datos, procesos y herramientas. Optimiza workflows: el “cómo”, no solo el “qué”."
+      },
+      {
+        id:"L6",
+        name:"Custodio y Gobernador (La Cima)",
+        role:"Guardián / Gobernador",
+        mentality:"Arquitectura de decisión",
+        symbol:"⛨",
+        description:"Gobernanza: ética, seguridad, compliance, auditoría y aprendizaje. IA dentro de un sistema."
+      }
+    ];
+
+    const LEVEL_COLORS = [
+      0x0B1020, // L0
+      0x0E1630, // L1
+      0x102046, // L2
+      0x12335A, // L3
+      0x15466B, // L4
+      0x1A5C7A, // L5
+      0x1F7A78  // L6
+    ];
+
+    // -----------------------------
+    // 2) UI
+    // -----------------------------
+    const app = document.getElementById("app");
+    const levelsEl = document.getElementById("levels");
+    const detailTitle = document.getElementById("detailTitle");
+    const detailText  = document.getElementById("detailText");
+    const tooltip = document.getElementById("tooltip");
+
+    function setDetail(lvl){
+      detailTitle.textContent = `${lvl.id} — ${lvl.name}`;
+      detailText.innerHTML = `
+        <span style="color:rgba(255,255,255,.88)"><b>Símbolo:</b> ${lvl.symbol}</span><br/>
+        <span style="color:rgba(255,255,255,.62)"><b>Rol:</b> ${lvl.role} · <b>Mentalidad:</b> ${lvl.mentality}</span><br/><br/>
+        ${lvl.description}
+      `;
+    }
+
+    function renderLegend(activeId=null){
+      levelsEl.innerHTML = "";
+      // arriba primero
+      LEVELS.slice().reverse().forEach(lvl => {
+        const btn = document.createElement("div");
+        btn.className = "lvlBtn";
+        btn.dataset.id = lvl.id;
+        btn.dataset.active = (lvl.id === activeId) ? "true" : "false";
+
+        const badge = document.createElement("div");
+        badge.className = "badge";
+        badge.textContent = lvl.symbol;
+
+        const txt = document.createElement("div");
+        const t = document.createElement("p");
+        t.className = "lvlTitle";
+        t.textContent = `${lvl.id} — ${lvl.name}`;
+        const m = document.createElement("p");
+        m.className = "lvlMeta";
+        m.textContent = `${lvl.role} · ${lvl.mentality}`;
+
+        txt.appendChild(t);
+        txt.appendChild(m);
+        btn.appendChild(badge);
+        btn.appendChild(txt);
+
+        btn.addEventListener("click", () => selectLevel(lvl.id, true));
+        levelsEl.appendChild(btn);
+      });
+    }
+
+    // -----------------------------
+    // 3) Three scene (clásico)
+    // -----------------------------
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070B12);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 200);
+    camera.position.set(6.5, 7.2, 10.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias:true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    app.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 6;
+    controls.maxDistance = 22;
+    controls.maxPolarAngle = Math.PI * 0.48;
+
+    // Luz sobria
+    const hemi = new THREE.HemisphereLight(0xBBD7FF, 0x0A0F1A, 0.55);
+    scene.add(hemi);
+
+    const key = new THREE.DirectionalLight(0xFFFFFF, 0.55);
+    key.position.set(6, 10, 6);
+    scene.add(key);
+
+    const rim = new THREE.DirectionalLight(0x5EEAD4, 0.18);
+    rim.position.set(-8, 6, -8);
+    scene.add(rim);
+
+    // Piso
+    const floorGeo = new THREE.CircleGeometry(18, 64);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color:0x050812, roughness:0.9, metalness:0.0, transparent:true, opacity:0.55
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI/2;
+    floor.position.y = -0.02;
+    scene.add(floor);
+
+    // Grid
+    const grid = new THREE.GridHelper(26, 26, 0x1B2A44, 0x0E1628);
+    grid.position.y = 0.0;
+    grid.material.opacity = 0.22;
+    grid.material.transparent = true;
+    scene.add(grid);
+
+    // -----------------------------
+    // 4) Building
+    // -----------------------------
+    const building = new THREE.Group();
+    scene.add(building);
+
+    const levelMeshes = new Map();  // id -> mesh
+    const clickable = [];
+
+    const baseW = 6.0, baseD = 6.0;
+    const levelH = 1.05;
+    const gap = 0.07;
+
+    for (let i=0; i<LEVELS.length; i++){
+      const lvl = LEVELS[i];
+      const scale = 1.0 - (i * 0.045);
+      const w = baseW * scale;
+      const d = baseD * scale;
+
+      const geo = new THREE.BoxGeometry(w, levelH, d);
+      const mat = new THREE.MeshStandardMaterial({
+        color: LEVEL_COLORS[i],
+        roughness: 0.42,
+        metalness: 0.25,
+        emissive: new THREE.Color(0x000000)
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = (i * (levelH + gap)) + (levelH/2);
+      mesh.userData = { levelId: lvl.id };
+      building.add(mesh);
+
+      // edges sutil
+      const edges = new THREE.EdgesGeometry(geo);
+      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({
+        color: 0xFFFFFF, transparent:true, opacity:0.08
+      }));
+      line.position.copy(mesh.position);
+      building.add(line);
+
+      levelMeshes.set(lvl.id, mesh);
+      clickable.push(mesh);
+    }
+
+    // -----------------------------
+    // 5) Raycaster: hover + click
+    // -----------------------------
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let hovered = null;
+    let selectedId = null;
+
+    function showTooltip(lvl, x, y){
+      tooltip.style.display = "block";
+      tooltip.style.left = `${x}px`;
+      tooltip.style.top  = `${y}px`;
+      tooltip.innerHTML = `<b>${lvl.id}</b> — ${lvl.name}<div class="tmuted">${lvl.role}</div>`;
+    }
+    function hideTooltip(){ tooltip.style.display = "none"; }
+
+    window.addEventListener("mousemove", (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+    });
+
+    window.addEventListener("click", () => {
+      if (!hovered) return;
+      selectLevel(hovered.userData.levelId, true);
+    });
+
+    // -----------------------------
+    // 6) Select + focus
+    // -----------------------------
+    function selectLevel(id, focusCamera=false){
+      selectedId = id;
+      renderLegend(id);
+
+      const lvl = LEVELS.find(x => x.id === id);
+      if (lvl) setDetail(lvl);
+
+      // reset emissive
+      for (const mesh of levelMeshes.values()){
+        mesh.material.emissive.setHex(0x000000);
+      }
+      const m = levelMeshes.get(id);
+      if (m){
+        m.material.emissive.setHex(0x0A1224);
+        if (focusCamera){
+          const targetY = m.position.y;
+          animateFocus(new THREE.Vector3(0, targetY, 0), 650);
+        }
+      }
+    }
+
+    function animateFocus(target, ms=600){
+      const start = performance.now();
+      const from = controls.target.clone();
+
+      function tick(now){
+        const t = Math.min(1, (now - start) / ms);
+        const k = t<0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2;
+
+        controls.target.lerpVectors(from, target, k);
+
+        // cámara suave (sin romper órbita)
+        const desired = new THREE.Vector3(6.5, target.y + 3.2, 10.5);
+        camera.position.lerp(desired, 0.06);
+
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // -----------------------------
+    // 7) Loop
+    // -----------------------------
+    renderLegend(null);
+    selectLevel("L3", false);
+
+    function animate(){
+      requestAnimationFrame(animate);
+      controls.update();
+
+      // hover test
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(clickable, false);
+
+      if (hits.length){
+        const hit = hits[0].object;
+        hovered = hit;
+        renderer.domElement.style.cursor = "pointer";
+
+        const id = hit.userData.levelId;
+        const lvl = LEVELS.find(x => x.id === id);
+
+        if (lvl){
+          // tooltip en coordenadas pantalla
+          const px = (mouse.x * 0.5 + 0.5) * window.innerWidth;
+          const py = (-mouse.y * 0.5 + 0.5) * window.innerHeight;
+          showTooltip(lvl, px, py);
+        }
+      } else {
+        hovered = null;
+        renderer.domElement.style.cursor = "default";
+        hideTooltip();
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

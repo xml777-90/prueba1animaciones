@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>X Market Lab 3D</title>
+    <style>
+      body { margin: 0; overflow: hidden; background: #081018; }
+      .overlay{
+        position: fixed;
+        top: 30px;
+        left: 30px;
+        background: rgba(0,0,0,0.6);
+        padding: 16px 18px;
+        border-radius: 12px;
+        color: white;
+        font-family: Arial, sans-serif;
+      }
+      .overlay h1{
+        margin: 0 0 6px 0;
+        font-size: 14px;
+        letter-spacing: .10em;
+      }
+      .overlay p{
+        margin: 0;
+        font-size: 12px;
+        opacity: .75;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="overlay">
+      <h1>X MARKET LAB — 3D ENGINE</h1>
+      <p>Si ves un cubo verde girando, todo funciona.</p>
+    </div>
+
+    <!-- ESTA ES LA LÍNEA CORRECTA -->
+    <script type="module" src="/src/main_v2.js"></script>
+  </body>
+</html>
